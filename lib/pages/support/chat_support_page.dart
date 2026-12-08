@@ -66,7 +66,7 @@ class _ExtractedCards {
     final normalized = text.replaceAll('\r\n', '\n');
 
     // 1. Structured product block regex:
-    // e.g. • **[Krem](https://zelvira.my.id/products/krem)** — Rp 150.000
+    // e.g. • **[Krem](https://zelvira.co.id/products/krem)** — Rp 150.000
     //      Kategori: Kerudung | Stok: 10 | Gambar: https://...
     final productBlockRegex = RegExp(
       r'(?:^[ \t]*[•\*\-\d\.]+[ \t]*)?\**\[(.*?)\]\((?:https?:\/\/[^\/\s\)]+)?\/products?\/([a-zA-Z0-9_\-]+)\/?\)\**([^\n]*(?:\n[ \t]*(?:Kategori|Stok|Gambar|Stock|Category|Harga|Price)[^\n]+)*)',
@@ -81,30 +81,44 @@ class _ExtractedCards {
       final slug = (match.group(2) ?? '').trim();
 
       // Extract price
-      final priceMatch = RegExp(r'(?:Rp\.?\s*[\d\.,]+)', caseSensitive: false).firstMatch(fullBlock);
+      final priceMatch = RegExp(
+        r'(?:Rp\.?\s*[\d\.,]+)',
+        caseSensitive: false,
+      ).firstMatch(fullBlock);
       final price = priceMatch?.group(0)?.trim();
 
       // Extract category
-      final catMatch = RegExp(r'(?:Kategori|Category):[ \t]*([^|\n\)]+)', caseSensitive: false).firstMatch(fullBlock);
+      final catMatch = RegExp(
+        r'(?:Kategori|Category):[ \t]*([^|\n\)]+)',
+        caseSensitive: false,
+      ).firstMatch(fullBlock);
       final category = catMatch?.group(1)?.trim();
 
       // Extract stock
-      final stockMatch = RegExp(r'(?:Stok|Stock):[ \t]*([^|\n\)]+)', caseSensitive: false).firstMatch(fullBlock);
+      final stockMatch = RegExp(
+        r'(?:Stok|Stock):[ \t]*([^|\n\)]+)',
+        caseSensitive: false,
+      ).firstMatch(fullBlock);
       final stock = stockMatch?.group(1)?.trim();
 
       // Extract image
-      final imgMatch = RegExp(r'(?:Gambar|Image):[ \t]*([^\s\n\)]+)', caseSensitive: false).firstMatch(fullBlock);
+      final imgMatch = RegExp(
+        r'(?:Gambar|Image):[ \t]*([^\s\n\)]+)',
+        caseSensitive: false,
+      ).firstMatch(fullBlock);
       final imageUrl = imgMatch?.group(1)?.trim();
 
       if (slug.isNotEmpty && !products.any((p) => p.slug == slug)) {
-        products.add(_ExtractedProduct(
-          title,
-          slug,
-          price: price,
-          category: category,
-          stock: stock,
-          imageUrl: imageUrl,
-        ));
+        products.add(
+          _ExtractedProduct(
+            title,
+            slug,
+            price: price,
+            category: category,
+            stock: stock,
+            imageUrl: imageUrl,
+          ),
+        );
       }
       blocksToRemove.add(fullBlock);
     }
@@ -128,7 +142,7 @@ class _ExtractedCards {
       }
     }
 
-    // Fallback 2: bare product URLs (e.g. https://zelvira.my.id/products/krem)
+    // Fallback 2: bare product URLs (e.g. https://zelvira.co.id/products/krem)
     final bareProductRegex = RegExp(
       r'(?:https?:\/\/[^\/\s\)]+)\/products?\/([a-zA-Z0-9_\-]+)\/?',
       caseSensitive: false,
@@ -137,7 +151,9 @@ class _ExtractedCards {
       final slug = (match.group(1) ?? '').trim();
       if (slug.isNotEmpty && !products.any((p) => p.slug == slug)) {
         final rawName = slug.replaceAll('-', ' ');
-        final title = rawName.isNotEmpty ? rawName[0].toUpperCase() + rawName.substring(1) : 'Produk';
+        final title = rawName.isNotEmpty
+            ? rawName[0].toUpperCase() + rawName.substring(1)
+            : 'Produk';
         products.add(_ExtractedProduct(title, slug));
       }
     }
@@ -149,7 +165,10 @@ class _ExtractedCards {
         .trim();
 
     // 2. Order number (ORD-...)
-    final orderRegex = RegExp(r'\b(ORD-[A-Za-z0-9\-]+)\b', caseSensitive: false);
+    final orderRegex = RegExp(
+      r'\b(ORD-[A-Za-z0-9\-]+)\b',
+      caseSensitive: false,
+    );
     for (final match in orderRegex.allMatches(cleaned)) {
       final orderNo = match.group(1) ?? '';
       if (orderNo.isNotEmpty && !orders.contains(orderNo)) {
@@ -159,9 +178,24 @@ class _ExtractedCards {
 
     // 3. Voucher codes (ONLY genuine codes with digits or explicit 'Kode Voucher:' format, never common words)
     final ignoreWords = {
-      'ZELVIRA', 'PROMO', 'DISKON', 'HEMAT', 'ONGKIR', 'FLASH',
-      'VOUCHER', 'KODE', 'KUPON', 'GRATIS', 'ORDER', 'CHAT', 'ADMIN',
-      'STORE', 'OFFICIAL', 'ASSISTANT', 'BARU', 'HARI'
+      'ZELVIRA',
+      'PROMO',
+      'DISKON',
+      'HEMAT',
+      'ONGKIR',
+      'FLASH',
+      'VOUCHER',
+      'KODE',
+      'KUPON',
+      'GRATIS',
+      'ORDER',
+      'CHAT',
+      'ADMIN',
+      'STORE',
+      'OFFICIAL',
+      'ASSISTANT',
+      'BARU',
+      'HARI',
     };
 
     // Pattern A: Explicit label e.g. "Kode Voucher: DISKON10" or "Voucher: HEMAT20"
@@ -171,7 +205,9 @@ class _ExtractedCards {
     );
     for (final match in explicitVoucherRegex.allMatches(cleaned)) {
       final code = (match.group(1) ?? '').toUpperCase().trim();
-      if (code.isNotEmpty && !ignoreWords.contains(code) && !vouchers.contains(code)) {
+      if (code.isNotEmpty &&
+          !ignoreWords.contains(code) &&
+          !vouchers.contains(code)) {
         vouchers.add(code);
       }
     }
@@ -233,14 +269,18 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
   void _fetchProductIfNeeded(String slug) {
     if (_productDetailCache.containsKey(slug)) return;
     _productDetailCache[slug] = null;
-    ProductService().getProductBySlug(slug).then((prod) {
-      if (mounted && prod != null) {
-        setState(() {
-          _productDetailCache[slug] = prod;
-        });
-      }
-    }).catchError((_) {});
+    ProductService()
+        .getProductBySlug(slug)
+        .then((prod) {
+          if (mounted && prod != null) {
+            setState(() {
+              _productDetailCache[slug] = prod;
+            });
+          }
+        })
+        .catchError((_) {});
   }
+
   File? _selectedImage;
 
   // Anti-Spam state
@@ -296,8 +336,11 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
         if (mounted) {
           setState(() {
             _messages = list.map((item) {
-              final senderRole = (item['senderRole'] ?? '').toString().toUpperCase();
-              final isMe = senderRole != 'AI' &&
+              final senderRole = (item['senderRole'] ?? '')
+                  .toString()
+                  .toUpperCase();
+              final isMe =
+                  senderRole != 'AI' &&
                   senderRole != 'ADMIN' &&
                   senderRole != 'CS' &&
                   senderRole != 'SYSTEM';
@@ -396,13 +439,18 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
 
           if (type == 'JOIN') return;
 
-          final senderRole = (data['senderRole'] ?? '').toString().toUpperCase();
-          final isMe = senderRole != 'AI' &&
+          final senderRole = (data['senderRole'] ?? '')
+              .toString()
+              .toUpperCase();
+          final isMe =
+              senderRole != 'AI' &&
               senderRole != 'ADMIN' &&
               senderRole != 'CS' &&
               senderRole != 'SYSTEM';
 
-          if (senderRole == 'AI' || senderRole == 'ADMIN' || senderRole == 'CS') {
+          if (senderRole == 'AI' ||
+              senderRole == 'ADMIN' ||
+              senderRole == 'CS') {
             _isAiTyping = false;
           }
 
@@ -603,9 +651,8 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const Center(
-          child: CircularProgressIndicator(color: Colors.pink),
-        ),
+        builder: (_) =>
+            const Center(child: CircularProgressIndicator(color: Colors.pink)),
       );
       final product = await ProductService().getProductBySlug(slug);
       if (mounted) Navigator.pop(context);
@@ -624,8 +671,9 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
               title: product.name,
               brand: 'Zelvira',
               price: product.discountPrice ?? product.price,
-              originalPrice:
-                  product.discountPrice != null ? product.price : null,
+              originalPrice: product.discountPrice != null
+                  ? product.price
+                  : null,
               rating: product.averageRating ?? 0.0,
               description: product.description,
               stock: product.totalStock,
@@ -647,9 +695,8 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const Center(
-          child: CircularProgressIndicator(color: Colors.pink),
-        ),
+        builder: (_) =>
+            const Center(child: CircularProgressIndicator(color: Colors.pink)),
       );
       final order = await OrderService().getOrderByNumber(orderNo);
       if (mounted) Navigator.pop(context);
@@ -760,10 +807,14 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                     const SizedBox(width: 5),
                     Text(
                       _isConnected
-                          ? (_chatMode == 'AI' ? 'AI Assistant • Online 24/7' : 'Live Chat Admin • Online')
+                          ? (_chatMode == 'AI'
+                                ? 'AI Assistant • Online 24/7'
+                                : 'Live Chat Admin • Online')
                           : 'Menghubungkan...',
                       style: TextStyle(
-                        color: _isConnected ? Colors.green.shade700 : Colors.amber.shade900,
+                        color: _isConnected
+                            ? Colors.green.shade700
+                            : Colors.amber.shade900,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         fontFamily: 'Outfit',
@@ -820,7 +871,9 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          _chatMode == 'AI' ? 'Mulai obrolan dengan Zelvira Assistant' : 'Mulai obrolan dengan Admin Zelvira',
+                          _chatMode == 'AI'
+                              ? 'Mulai obrolan dengan Zelvira Assistant'
+                              : 'Mulai obrolan dengan Admin Zelvira',
                           style: TextStyle(
                             color: Colors.grey[500],
                             fontSize: 13,
@@ -894,7 +947,9 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                       final isMe = msg['isMe'] as bool;
                       final String? attachmentUrl = msg['attachmentUrl'];
                       final String text = msg['text'] ?? '';
-                      final cards = !isMe ? _ExtractedCards.fromText(text) : null;
+                      final cards = !isMe
+                          ? _ExtractedCards.fromText(text)
+                          : null;
 
                       return Align(
                         alignment: isMe
@@ -942,9 +997,14 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                                     ),
                                   ),
                                 ),
-                              if (attachmentUrl != null && (cards != null ? cards.cleanedText.isNotEmpty : text.isNotEmpty))
+                              if (attachmentUrl != null &&
+                                  (cards != null
+                                      ? cards.cleanedText.isNotEmpty
+                                      : text.isNotEmpty))
                                 const SizedBox(height: 8),
-                              if ((cards != null ? cards.cleanedText.isNotEmpty : text.isNotEmpty))
+                              if ((cards != null
+                                  ? cards.cleanedText.isNotEmpty
+                                  : text.isNotEmpty))
                                 Text(
                                   cards != null ? cards.cleanedText : text,
                                   style: TextStyle(
@@ -956,185 +1016,256 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                                 ),
 
                               // Full Product Cards (Photo, Category, Stock, Price & Lihat button)
-                              if (cards != null && cards.products.isNotEmpty) ...[
-                                if (cards.cleanedText.isNotEmpty) const SizedBox(height: 10),
-                                ...cards.products.map(
-                                  (p) {
-                                    final cached = _productDetailCache[p.slug];
-                                    final effectiveImage = (p.imageUrl != null && p.imageUrl!.isNotEmpty)
-                                        ? p.imageUrl!
-                                        : (cached?.imageUrl ??
-                                            (cached?.images != null && cached!.images!.isNotEmpty
+                              if (cards != null &&
+                                  cards.products.isNotEmpty) ...[
+                                if (cards.cleanedText.isNotEmpty)
+                                  const SizedBox(height: 10),
+                                ...cards.products.map((p) {
+                                  final cached = _productDetailCache[p.slug];
+                                  final effectiveImage =
+                                      (p.imageUrl != null &&
+                                          p.imageUrl!.isNotEmpty)
+                                      ? p.imageUrl!
+                                      : (cached?.imageUrl ??
+                                            (cached?.images != null &&
+                                                    cached!.images!.isNotEmpty
                                                 ? cached.images!.first
                                                 : ''));
-                                    final effectivePrice = (p.price != null && p.price!.isNotEmpty)
-                                        ? p.price!
-                                        : (cached != null
+                                  final effectivePrice =
+                                      (p.price != null && p.price!.isNotEmpty)
+                                      ? p.price!
+                                      : (cached != null
                                             ? CurrencyUtils.format(
-                                                cached.discountPrice != null && cached.discountPrice! > 0
+                                                cached.discountPrice != null &&
+                                                        cached.discountPrice! >
+                                                            0
                                                     ? cached.discountPrice!
-                                                    : cached.price)
+                                                    : cached.price,
+                                              )
                                             : '');
-                                    final effectiveCategory = (p.category != null && p.category!.isNotEmpty)
-                                        ? p.category!
-                                        : (cached?.category?.name ?? '');
-                                    final effectiveStock = (p.stock != null && p.stock!.isNotEmpty)
-                                        ? p.stock!
-                                        : (cached != null ? '${cached.totalStock}' : '');
+                                  final effectiveCategory =
+                                      (p.category != null &&
+                                          p.category!.isNotEmpty)
+                                      ? p.category!
+                                      : (cached?.category?.name ?? '');
+                                  final effectiveStock =
+                                      (p.stock != null && p.stock!.isNotEmpty)
+                                      ? p.stock!
+                                      : (cached != null
+                                            ? '${cached.totalStock}'
+                                            : '');
 
-                                    if (effectiveImage.isEmpty && !_productDetailCache.containsKey(p.slug)) {
-                                      _fetchProductIfNeeded(p.slug);
-                                    }
+                                  if (effectiveImage.isEmpty &&
+                                      !_productDetailCache.containsKey(
+                                        p.slug,
+                                      )) {
+                                    _fetchProductIfNeeded(p.slug);
+                                  }
 
-                                    return Material(
-                                      color: Colors.white,
+                                  return Material(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: InkWell(
+                                      onTap: () =>
+                                          _openProduct(p.title, p.slug),
                                       borderRadius: BorderRadius.circular(16),
-                                      child: InkWell(
-                                        onTap: () => _openProduct(p.title, p.slug),
-                                        borderRadius: BorderRadius.circular(16),
-                                        child: Container(
-                                          margin: const EdgeInsets.only(bottom: 8),
-                                          padding: const EdgeInsets.all(10),
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(16),
-                                            border: Border.all(
-                                              color: Colors.pink.withValues(alpha: 0.2),
-                                              width: 1.2,
+                                      child: Container(
+                                        margin: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.pink.withValues(
+                                              alpha: 0.2,
                                             ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withValues(alpha: 0.04),
-                                                blurRadius: 6,
-                                                offset: const Offset(0, 2),
+                                            width: 1.2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.04,
                                               ),
-                                            ],
-                                          ),
-                                          child: Row(
-                                        children: [
-                                          // FOTO PRODUK
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(12),
-                                            child: Container(
-                                              width: 64,
-                                              height: 64,
-                                              color: Colors.grey.shade100,
-                                              child: effectiveImage.isNotEmpty
-                                                  ? CustomNetworkImage(
-                                                      effectiveImage,
-                                                      width: 64,
-                                                      height: 64,
-                                                      fit: BoxFit.cover,
-                                                      errorBuilder: (_, _, _) => const Icon(
-                                                        Icons.shopping_bag_outlined,
-                                                        color: Colors.pink,
-                                                        size: 26,
-                                                      ),
-                                                    )
-                                                  : const Center(
-                                                      child: Icon(
-                                                        Icons.shopping_bag_outlined,
-                                                        color: Colors.pink,
-                                                        size: 26,
-                                                      ),
-                                                    ),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
                                             ),
-                                          ),
-                                          const SizedBox(width: 10),
-
-                                          // DETAIL PRODUK (Judul, Kategori, Stok, Harga)
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    if (effectiveCategory.isNotEmpty)
-                                                      Container(
-                                                        padding: const EdgeInsets.symmetric(
-                                                            horizontal: 6, vertical: 2),
-                                                        margin: const EdgeInsets.only(right: 6),
-                                                        decoration: BoxDecoration(
-                                                          color: Colors.pink.shade50,
-                                                          borderRadius: BorderRadius.circular(6),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            // FOTO PRODUK
+                                            ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              child: Container(
+                                                width: 64,
+                                                height: 64,
+                                                color: Colors.grey.shade100,
+                                                child: effectiveImage.isNotEmpty
+                                                    ? CustomNetworkImage(
+                                                        effectiveImage,
+                                                        width: 64,
+                                                        height: 64,
+                                                        fit: BoxFit.cover,
+                                                        errorBuilder:
+                                                            (
+                                                              _,
+                                                              _,
+                                                              _,
+                                                            ) => const Icon(
+                                                              Icons
+                                                                  .shopping_bag_outlined,
+                                                              color:
+                                                                  Colors.pink,
+                                                              size: 26,
+                                                            ),
+                                                      )
+                                                    : const Center(
+                                                        child: Icon(
+                                                          Icons
+                                                              .shopping_bag_outlined,
+                                                          color: Colors.pink,
+                                                          size: 26,
                                                         ),
-                                                        child: Text(
-                                                          effectiveCategory,
-                                                          style: TextStyle(
-                                                            fontSize: 9,
-                                                            fontWeight: FontWeight.bold,
-                                                            color: Colors.pink.shade700,
+                                                      ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+
+                                            // DETAIL PRODUK (Judul, Kategori, Stok, Harga)
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      if (effectiveCategory
+                                                          .isNotEmpty)
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 6,
+                                                                vertical: 2,
+                                                              ),
+                                                          margin:
+                                                              const EdgeInsets.only(
+                                                                right: 6,
+                                                              ),
+                                                          decoration: BoxDecoration(
+                                                            color: Colors
+                                                                .pink
+                                                                .shade50,
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  6,
+                                                                ),
+                                                          ),
+                                                          child: Text(
+                                                            effectiveCategory,
+                                                            style: TextStyle(
+                                                              fontSize: 9,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                              color: Colors
+                                                                  .pink
+                                                                  .shade700,
+                                                            ),
                                                           ),
                                                         ),
-                                                      ),
-                                                    if (effectiveStock.isNotEmpty)
-                                                      Text(
-                                                        'Stok: $effectiveStock',
-                                                        style: TextStyle(
-                                                          fontSize: 10,
-                                                          color: Colors.grey.shade600,
-                                                          fontWeight: FontWeight.w500,
+                                                      if (effectiveStock
+                                                          .isNotEmpty)
+                                                        Text(
+                                                          'Stok: $effectiveStock',
+                                                          style: TextStyle(
+                                                            fontSize: 10,
+                                                            color: Colors
+                                                                .grey
+                                                                .shade600,
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
                                                         ),
-                                                      ),
-                                                  ],
-                                                ),
-                                                const SizedBox(height: 3),
-                                                Text(
-                                                  p.title,
-                                                  style: const TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.black87,
+                                                    ],
                                                   ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                                const SizedBox(height: 3),
-                                                if (effectivePrice.isNotEmpty)
+                                                  const SizedBox(height: 3),
                                                   Text(
-                                                    effectivePrice,
+                                                    p.title,
                                                     style: const TextStyle(
                                                       fontSize: 13,
-                                                      fontWeight: FontWeight.w800,
-                                                      color: Colors.pink,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.black87,
                                                     ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
                                                   ),
-                                              ],
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-
-                                          // TOMBOL LIHAT
-                                          ElevatedButton(
-                                            onPressed: () => _openProduct(p.title, p.slug),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.pink,
-                                              foregroundColor: Colors.white,
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                              minimumSize: const Size(0, 32),
-                                              elevation: 0,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(8),
+                                                  const SizedBox(height: 3),
+                                                  if (effectivePrice.isNotEmpty)
+                                                    Text(
+                                                      effectivePrice,
+                                                      style: const TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: Colors.pink,
+                                                      ),
+                                                    ),
+                                                ],
                                               ),
                                             ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: const [
-                                                Text(
-                                                  'Lihat',
-                                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                            const SizedBox(width: 6),
+
+                                            // TOMBOL LIHAT
+                                            ElevatedButton(
+                                              onPressed: () =>
+                                                  _openProduct(p.title, p.slug),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Colors.pink,
+                                                foregroundColor: Colors.white,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 6,
+                                                    ),
+                                                minimumSize: const Size(0, 32),
+                                                elevation: 0,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
                                                 ),
-                                                SizedBox(width: 2),
-                                                Icon(Icons.arrow_forward_ios_rounded, size: 10),
-                                              ],
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: const [
+                                                  Text(
+                                                    'Lihat',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 2),
+                                                  Icon(
+                                                    Icons
+                                                        .arrow_forward_ios_rounded,
+                                                    size: 10,
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
+                                  );
+                                }),
                               ],
                               const SizedBox(height: 4),
 
@@ -1149,10 +1280,14 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                                       margin: const EdgeInsets.only(bottom: 6),
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: Colors.indigo.withValues(alpha: 0.06),
+                                        color: Colors.indigo.withValues(
+                                          alpha: 0.06,
+                                        ),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: Colors.indigo.withValues(alpha: 0.25),
+                                          color: Colors.indigo.withValues(
+                                            alpha: 0.25,
+                                          ),
                                         ),
                                       ),
                                       child: Row(
@@ -1162,7 +1297,8 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                                             height: 36,
                                             decoration: BoxDecoration(
                                               color: Colors.indigo,
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                             ),
                                             child: const Icon(
                                               Icons.local_shipping_outlined,
@@ -1208,7 +1344,8 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                               ],
 
                               // Voucher Cards
-                              if (cards != null && cards.vouchers.isNotEmpty) ...[
+                              if (cards != null &&
+                                  cards.vouchers.isNotEmpty) ...[
                                 const SizedBox(height: 10),
                                 ...cards.vouchers.map(
                                   (code) => InkWell(
@@ -1218,84 +1355,96 @@ class _ChatSupportPageState extends State<ChatSupportPage> {
                                       margin: const EdgeInsets.only(bottom: 6),
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: Colors.amber.withValues(alpha: 0.1),
+                                        color: Colors.amber.withValues(
+                                          alpha: 0.1,
+                                        ),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: Colors.amber.withValues(alpha: 0.4),
+                                          color: Colors.amber.withValues(
+                                            alpha: 0.4,
+                                          ),
                                         ),
                                       ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.confirmation_number_outlined,
-                                              size: 16,
-                                              color: Colors.amber,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                code,
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.black87,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              const Icon(
+                                                Icons
+                                                    .confirmation_number_outlined,
+                                                size: 16,
+                                                color: Colors.amber,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Text(
+                                                  code,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Colors.black87,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 6,
-                                                vertical: 2,
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.amber[100],
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: const Text(
+                                                  'PROMO',
+                                                  style: TextStyle(
+                                                    fontSize: 8,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Colors.brown,
+                                                  ),
+                                                ),
                                               ),
-                                              decoration: BoxDecoration(
-                                                color: Colors.amber[100],
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                          SizedBox(
+                                            width: double.infinity,
+                                            height: 28,
+                                            child: ElevatedButton.icon(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    Colors.amber[700],
+                                                foregroundColor: Colors.white,
+                                                padding: EdgeInsets.zero,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
                                               ),
-                                              child: const Text(
-                                                'PROMO',
+                                              onPressed: () =>
+                                                  _claimVoucher(code),
+                                              icon: const Icon(
+                                                Icons.copy,
+                                                size: 12,
+                                              ),
+                                              label: const Text(
+                                                'Klaim & Salin Voucher',
                                                 style: TextStyle(
-                                                  fontSize: 8,
+                                                  fontSize: 10,
                                                   fontWeight: FontWeight.bold,
-                                                  color: Colors.brown,
                                                 ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        SizedBox(
-                                          width: double.infinity,
-                                          height: 28,
-                                          child: ElevatedButton.icon(
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.amber[700],
-                                              foregroundColor: Colors.white,
-                                              padding: EdgeInsets.zero,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                            onPressed: () => _claimVoucher(code),
-                                            icon: const Icon(Icons.copy, size: 12),
-                                            label: const Text(
-                                              'Klaim & Salin Voucher',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
                               ],
                             ],
                           ),

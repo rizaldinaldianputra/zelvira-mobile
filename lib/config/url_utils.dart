@@ -15,14 +15,14 @@ class UrlUtils {
         ? storageUrl.substring(0, storageUrl.length - 1)
         : storageUrl;
 
-    if (cleanStorageUrl.contains('storage.zelvira.my.id')) {
+    if (cleanStorageUrl.contains('storage.zelvira.co.id')) {
       cleanStorageUrl = cleanStorageUrl.replaceAll(
-        'storage.zelvira.my.id',
+        'storage.zelvira.co.id',
         's3.zelvira.co.id',
       );
-    } else if (cleanStorageUrl.contains('storage.zelvira.my.id')) {
+    } else if (cleanStorageUrl.contains('storage.zelvira.co.id')) {
       cleanStorageUrl = cleanStorageUrl.replaceAll(
-        'storage.zelvira.my.id',
+        'storage.zelvira.co.id',
         's3.zelvira.co.id',
       );
     } else if (cleanStorageUrl.contains('s3.zelvira.co.id')) {
@@ -34,9 +34,9 @@ class UrlUtils {
 
     // REPAIR LOGIC: If it contains legacy, misconfigured, or internal storage endpoints
     final List<String> legacyOrInternalEndpoints = [
-      'storage.zelvira.my.id:9000',
-      'storage.zelvira.my.id',
-      'storage.zelvira.my.id',
+      'storage.zelvira.co.id:9000',
+      'storage.zelvira.co.id',
+      'storage.zelvira.co.id',
       's3.zelvira.co.id',
       'zelixa-minio:9000',
       'zelvira-minio:9000',
